@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phòng họp trực tuyến</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <i class="fas fa-video"></i>
+            <h1>Phòng họp trực tuyến</h1>
+        </div>
+        <div class="meeting-info">
+            <span id="meeting-id">Chưa kết nối</span>
+            <span id="connection-status" class="status-indicator connecting">
+                <i class="fas fa-circle"></i>
+                <span>Đang kết nối...</span>
+            </span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="participants-grid" id="participants-container">
+                 <!-- Video local -->
+                <div class="video-wrapper" id="local-video-container">
+                    <video id="local-video" autoplay playsinline muted></video>
+                    <span class="video-label">Bạn</span>
+                </div>
+
+                <!-- Video remote -->
+                <div id="videos-container"></div>
+
+                <div class="empty-state" id="empty-state">
+                    <i class="fas fa-users"></i>
+                    <h3>Chưa có ai trong phòng</h3>
+                    <p>Hãy mời người khác tham gia hoặc đợi thành viên khác</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="chat-section">
+                <h3 class="section-title">Trò chuyện</h3>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="message system">
+                        <div class="message-sender">Hệ thống</div>
+                        <div class="message-text">Chào mừng bạn đến với phòng họp! Hãy bắt đầu trò chuyện.</div>
+                        <div class="message-time" id="current-time"></div>
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." disabled>
+                    <button id="send-message" disabled><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+
+            <div class="participants-section">
+                <h3 class="section-title">Người tham gia (<span id="participants-count">0</span>)</h3>
+                <div class="participants-list" id="participants-list">
+                    <div class="empty-participants">
+                        <i class="fas fa-user-plus"></i>
+                        <p>Chưa có người tham gia</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="invite-section">
+                <h3 class="section-title">Mời người khác</h3>
+                <div class="invite-link">
+                    <input type="text" id="invite-link" value="Chưa có phòng" readonly>
+                    <button id="copy-link" disabled><i class="fas fa-copy"></i></button>
+                </div>
+                <div class="invite-actions">
+                    <button class="btn-invite" id="invite-friends" disabled>
+                        <i class="fas fa-user-plus"></i>
+                        Mời bạn bè
+                    </button>
+                    <button class="btn-invite" id="share-room" disabled>
+                        <i class="fas fa-share-alt"></i>
+                        Chia sẻ phòng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-main">
+            <button class="main-control-btn" id="toggle-mic" disabled>
+                <i class="fas fa-microphone"></i>
+                <span class="control-label">Bật tiếng</span>
+            </button>
+            <button class="main-control-btn" id="toggle-camera" disabled>
+                <i class="fas fa-video"></i>
+                <span class="control-label">Bật video</span>
+            </button>
+            <button class="main-control-btn" id="toggle-screen-share" disabled>
+                <i class="fas fa-desktop"></i>
+                <span class="control-label">Chia sẻ</span>
+            </button>
+            <button class="main-control-btn" id="toggle-chat">
+                <i class="fas fa-comment"></i>
+                <span class="control-label">Chat</span>
+            </button>
+            <button class="main-control-btn end-call" id="end-call" disabled>
+                <i class="fas fa-phone-slash"></i>
+                <span class="control-label">Rời phòng</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Join Modal -->
+    <div class="modal active" id="join-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Tham gia phòng họp</h2>
+            </div>
+            <div class="form-group">
+                <label for="user-name">Tên của bạn *</label>
+                <input type="text" id="user-name" placeholder="Nhập tên hiển thị của bạn">
+            </div>
+            <div class="form-group">
+                <label for="room-id">ID Phòng</label>
+                <input type="text" id="room-id" placeholder="Nhập ID phòng (để trống để tạo mới)">
+            </div>
+            <div class="media-permission">
+                <div class="permission-item">
+                    <i class="fas fa-microphone"></i>
+                    <span>Truy cập microphone</span>
+                    <div class="permission-status" id="mic-status">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+                <div class="permission-item">
+                    <i class="fas fa-video"></i>
+                    <span>Truy cập camera</span>
+                    <div class="permission-status" id="camera-status">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="create-meeting">
+                    <i class="fas fa-plus"></i>
+                    Tạo phòng mới
+                </button>
+                <button class="btn btn-secondary" id="join-meeting">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Tham gia phòng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Invite Modal -->
+    <div class="modal" id="invite-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Mời bạn bè</h2>
+                <button class="close-modal" id="close-invite-modal">&times;</button>
+            </div>
+            <div class="form-group">
+                <label>Liên kết mời</label>
+                <input type="text" id="invite-url" value="Chưa có phòng" readonly>
+            </div>
+            <div class="form-group">
+                <label>Chia sẻ qua</label>
+                <div class="share-buttons">
+                    <button class="btn-share" id="share-whatsapp">
+                        <i class="fab fa-whatsapp"></i> WhatsApp
+                    </button>
+                    <button class="btn-share" id="share-telegram">
+                        <i class="fab fa-telegram"></i> Telegram
+                    </button>
+                    <button class="btn-share" id="share-copy">
+                        <i class="fas fa-copy"></i> Sao chép
+                    </button>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="close-invite">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Cài đặt thiết bị</h2>
+                <button class="close-modal" id="close-settings">&times;</button>
+            </div>
+            <div class="settings-section">
+                <h3>Thiết bị âm thanh</h3>
+                <div class="form-group">
+                    <label for="audio-input">Microphone</label>
+                    <select id="audio-input">
+                        <option value="">Đang tải...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="audio-output">Loa</label>
+                    <select id="audio-output">
+                        <option value="">Đang tải...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="settings-section">
+                <h3>Thiết bị video</h3>
+                <div class="form-group">
+                    <label for="video-input">Camera</label>
+                    <select id="video-input">
+                        <option value="">Đang tải...</option>
+                    </select>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="apply-settings">Áp dụng</button>
+                <button class="btn btn-secondary" id="cancel-settings">Hủy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div class="modal" id="alert-modal">
+        <div class="modal-content">
+            <div class="alert-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="alert-title">Cảnh báo</h3>
+            <p id="alert-message"></p>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="alert-confirm">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        <i class="fas fa-check-circle"></i>
+        <span id="notification-text">Thông báo</span>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p id="loading-message">Đang kết nối...</p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="scripts/ui.js"></script>
+    <script src="scripts/webrtc.js"></script>
+    <script src="scripts/app.js"></script>
+</body>
+</html>
