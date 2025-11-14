@@ -23,7 +23,10 @@ class WebRTCManager {
 
     async initializeMedia() {
         try {
+<<<<<<< HEAD
             
+=======
+>>>>>>> 96260e702bf6a5fecf6cb863b1394e828568d019
             console.log('🎥 Đang khởi tạo camera và microphone...');
             
             // Kiểm tra quyền truy cập thiết bị

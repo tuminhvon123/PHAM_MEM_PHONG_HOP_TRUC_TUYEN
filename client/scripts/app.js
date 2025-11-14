@@ -140,11 +140,6 @@ class VideoChatApp {
             
             // Sau khi socket connected, khởi tạo media
             await this.webrtc.initializeMedia();
-
-            // Enable controls và chat sau khi join room
-            this.ui.enableControls();
-            this.ui.enableChat();
-            this.ui.enableInviteButtons();
             
         } catch (error) {
             console.error('❌ Lỗi khi tham gia phòng:', error);
@@ -363,4 +358,4 @@ class VideoChatApp {
 // Khởi chạy ứng dụng khi trang loaded
 document.addEventListener('DOMContentLoaded', () => {
     window.app = new VideoChatApp();
-});
+}); 
